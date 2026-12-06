@@ -885,10 +885,9 @@ describe('B17 — the surface reports what the subject can reach, not what the r
 
   it('subtracts what the mask removed, because admission filters harder than the scope view', () => {
     /**
-     * The same judgement, a second shape. Measured 2026-11-11 on `0.2.2-rc.1`: a sealed harness whose own
-     * row registered `harness_inspect` — a name this host also exports globally, so a name in the mask's
-     * deny list — reported three callable tools and delivered two. `tools.definitions(scope)` kept
-     * listing the shadowed name; the request carried no such schema, and the subject said so.
+     * The same judgement, a second shape. `getAll(scope)` exempts the scope's own registrations
+     * from restrictions, so a sealed harness that re-registers a denied host tool still sees it
+     * in the scope view while the request carries no such schema. `reachableTools` closes the gap.
      *
      * The rule is unchanged and that is exactly why the assertion is behavioural: a restriction removes a
      * NAME, so the harness re-registering it changes nothing. `reachableTools` is where the probe stops
