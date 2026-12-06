@@ -80,10 +80,8 @@ export interface SubjectPlan {
 /**
  * The names a subject can actually call, given what the masking row removed.
  *
- * Measured 2026-11-11 on `0.2.2-rc.1`: sealing a harness whose own row registers `harness_inspect` — a
- * name the host also exports globally, and therefore a name in the deny list — leaves
- * `tools.definitions(scope)` reporting that tool while the request carries no such schema and the subject
- * cannot call it. Filtering here is what makes the probe agree with the request.
+ * `getAll(scope)` exempts the scope's own registrations from restrictions, so a harness that
+ * re-registers a denied host tool still sees it in the scope view. This filter closes the gap.
  *
  * Pure, so the disagreement is testable without a host.
  * @param tools - names visible in the subject's scope, before admission.
@@ -125,7 +123,7 @@ function toolNames(definitions: readonly { readonly name: string }[]): string[] 
  * @returns sorted tool names.
  */
 export function hostToolNames(ctx: Context): readonly string[] {
-  return toolNames(ctx.tools.definitions())
+  return toolNames(ctx.tools.getAll())
 }
 
 /**
@@ -345,7 +343,7 @@ export async function surfaceOf(ctx: Context, presetId: string): Promise<Capabil
   // Written with try/finally rather than `await using` so every cleanup in this plugin reads the same.
   const lease = await presets.acquireScope(presetId)
   try {
-    const tools = toolNames(ctx.tools.definitions(lease.key))
+    const tools = toolNames(ctx.tools.getAll(lease.key))
     return { rows, tools, skills: await loadableSkills(ctx, lease.key, tools) }
   } finally {
     await lease[Symbol.asyncDispose]()

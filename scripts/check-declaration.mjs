@@ -32,10 +32,10 @@ import { fileURLToPath } from 'node:url'
  * 我们告诉用户去装的那条 dist-tag 线。README 的「版本兼容」章节与它对齐。
  * 这是一条**线名**不是版本号 —— 会漂的是版本，现查即可，所以不写在这里。
  *
- * **2026-10-01 从 `alpha` 换到 `next`**：`next` 就是 RC 线（npm 上**没有 `rc` 这个 tag**，
- * RC 版本全挂在 `next` 上）。换线的连带面见 `.agents/notes/2026-10-01-track-rc-line.md`。
+ * **2026-12-06 跟到宿主 0.2.3-alpha.4**：巡检线从 `next` 改回 `alpha`。`next` 当前指向
+ * 0.2.2-rc.5，不在 `^0.2.3-alpha.4` 范围内。等 `next` 升到 0.2.3 后改回来。
  */
-export const TRACKED_LINE = 'next'
+export const TRACKED_LINE = 'alpha'
 
 /**
  * 巡检要判的**全部目标线**：声明面承诺了哪几族，这里就得判哪几族。
@@ -44,13 +44,13 @@ export const TRACKED_LINE = 'next'
  * 那正是 2026-10-19 修掉的「假绿」同类问题。
  *
  * **2026-11-13 收成单族**：宿主 0.2.2 rc 线删了本插件依赖的符号，声明面随之从四族并集
- * 收窄到只承诺 `next` 指向的那一族。这里跟着收窄 —— 改族要同批改三处：
+ * 收窄到只承诺 `TRACKED_LINE` 指向的那一族。这里跟着收窄 —— 改族要同批改三处：
  * `package.json` 的 `engines.dsh`、本文件的 `TRACKED_LINES`、`.github/workflows/compat.yml`
- * 的矩阵。收窄之后 `next` 是唯一一族，再给它另起一条前缀定位就是同一个族的两个副本。
+ * 的矩阵。收窄之后只剩一族，再给它另起一条前缀定位就是同一个族的两个副本。
  *
  * @type {{ line: string, kind: 'tag' | 'prefix' }[]}
  */
-export const TRACKED_LINES = [{ line: 'next', kind: 'tag' }]
+export const TRACKED_LINES = [{ line: 'alpha', kind: 'tag' }]
 
 /** 声明面里的宿主本体：`engines.dsh` 描述的就是它。 */
 const HOST_PACKAGE = '@deepseek-ai/dsh'
