@@ -355,6 +355,8 @@ function startBackground(
     run: (job) => {
       // The job's own cancellation, not the spent tool-call signal.
       const controller = new AbortController()
+      // A one-trial run would otherwise show no progress ever.
+      job.updateProgress(`0/${String(request.trials)} done`)
       const done = (async () => {
         try {
           const summary = await runBench(
@@ -366,7 +368,9 @@ function startBackground(
             controller.signal,
             {
               onTrial: (outcome, recorded) => {
-                job.updateProgress(`trial ${String(recorded)}/${String(request.trials)}`)
+                // `done` marks this as a count: trials finish out of order, so `recorded` and the
+                // number `trialLine` prints are two different numbers.
+                job.updateProgress(`${String(recorded)}/${String(request.trials)} done`)
                 // Unlabelled on purpose: the registry's `log` channel is producer narration for
                 // observers and **never reaches the model** (`dsh-tool-jobs`' own render rule).
                 // Per-trial lines exist to be read by whoever is waiting, so they must not carry that

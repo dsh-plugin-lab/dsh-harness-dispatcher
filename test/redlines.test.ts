@@ -1147,6 +1147,24 @@ describe('B26 — a background run is the same run, only waited for differently'
     expect(tool).toMatch(/job\.updateProgress\(/)
   })
 
+  it('shows progress before the first trial, and never calls a count a trial number', () => {
+    // Two ways the same line was unreadable. A run whose first trial takes 30s showed a bare
+    // `[status: running]` for all of it, and a one-trial run showed no progress line at all —
+    // measured 2026-12-06. And `trial ${recorded}/N` named a **count** with a template that reads as
+    // a **number**: under `trial_concurrency` trials finish out of order, so the status line could
+    // read `trial 1/3` beside an appended `trial 3/3`. The records, the return value and the sort were
+    // all correct — only the wording collided — so `done` is what tells the two apart.
+    const tool = stripComments(sources().get('src/tools/harness-run.ts') ?? '')
+    const body = tool.slice(tool.indexOf('run: (job) =>'))
+    // The zero line exists, and comes from the run being registered rather than from a first outcome.
+    expect(body).toMatch(/job\.updateProgress\(`0\/\$\{String\(request\.trials\)\}/)
+    // Neither call wears the trial-number template.
+    expect(body).not.toMatch(/updateProgress\(`trial /)
+    expect(body).toMatch(
+      /updateProgress\(`\$\{String\(recorded\)\}\/\$\{String\(request\.trials\)\} done`\)/,
+    )
+  })
+
   it('maps a stopped run to `killed` and a broken one to `failed`', () => {
     // A reader's next step differs: "somebody stopped it" is not "it broke".
     expect(jobOutcomeOf(false, undefined, 'ok').status).toBe('completed')
