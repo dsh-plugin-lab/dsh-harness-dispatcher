@@ -54,7 +54,7 @@
 | [jobs.ts](jobs.ts) | `jobOutcomeOf` + `JobRegistry` 等结构类型 | `tools/harness-run` | **B26 / B28**（`killed` / `failed` 分清；没抛的喊停也是 `killed`；`detail` 只放一行） |
 | [collector.ts](collector.ts) | `FoldCollector` | `run` | `collector` 单测（`arm()` 的 `recordEvents` 是**必填**：默认值只有工具那侧一个 home，见 **B31**） |
 | [fold.ts](fold.ts) | `foldEvent` / `finishFold` / `summarize` / `TrialObservations` | `collector`、`record` | **B4 / B7 / B30** + `fold` 单测 |
-| [host.ts](host.ts) | `HOST_KEYS` / `readHost` / `HostRead` / `HostSnapshot` | `tools/harness-run`、`trial`、`record` | **B30** + `host` 单测 |
+| [host.ts](host.ts) | `HOST_KEYS` / `readHost` / `HostRead` / `HostSnapshot` / `StoppedProjection` | `tools/harness-run`、`trial`、`record` | **B30** + `host` 单测 |
 | [record.ts](record.ts) | `openRun` / `stimulusRecord` / `TrialRecord` / `EVENTS_FILE` | 三个工具 | **B5 / B6 / B30 / B39** + `record` 单测 |
 
 `fold.ts` 与 `host.ts` 是同一条边界的两个出口，别在其中一个里做另一个的事：

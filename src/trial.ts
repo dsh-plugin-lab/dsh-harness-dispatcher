@@ -218,7 +218,7 @@ export async function runTrial(
       structured: result.structured,
       trace: observations?.trace ?? null,
       modelInput: observations?.modelInput ?? null,
-      host: host.ok ? { asOfSeq: host.asOfSeq, values: host.values } : null,
+      host: host.ok ? { asOfSeq: host.asOfSeq, values: host.values, stopped: host.stopped } : null,
       hostUnavailableReason: host.ok ? null : host.reason,
       observationsUnavailableReason:
         observations === undefined ? 'the collector was not armed for this session' : null,

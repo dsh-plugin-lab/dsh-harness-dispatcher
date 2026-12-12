@@ -382,18 +382,25 @@ ownEvents()      @deprecated … new calls are prohibited
 > 但它的三条硬性质（zod 实例、client-visible 门槛、发布语义）每一条都跟「自己造一个探针」冲突。
 
 **但「不注册」不等于「不用」。** 上面三条讲的是**自己当一个单元**的代价；**读别人已经注册好的单元**
-完全是另一件事，而恰恰是第 4 节现在的主干：`ctx.sessionProjections.snapshot(session, HOST_KEYS)`
+完全是另一件事，而恰恰是第 4 节现在的主干：`ctx.sessionProjections.getProjections(subject, HOST_KEYS)`
 把宿主维护的 `sessionStats` / `tokenUsage` / `contextPressure` 等原样取回
 （[src/host.ts](../src/host.ts)）。这条路绕开了上面三条 —— 不递 schema、不需要事件推送、不发布任何东西。
 
 两个坑，都实测过：
 
-- **`stateOf(session, key)` 已废弃**，而且只能读自己注册的。要读别人的必须走 `snapshot()`。
-  注册返回的 `ProjectionHandle` 也只管自己那一份。
+- **`stateOf(session, key)` 已废弃**，而且只能读自己注册的。要读别人的必须走
+  `getProjections(subject, keys)`；`snapshot()` 在 0.3.0-rc.1 里也弃用了（`@deprecated Use
+  getProjections(session, keys)`）。注册返回的 `ProjectionHandle` 也只管自己那一份。
 - **拿 `Session` 对象，不要按 id 查。** `activation.result` 只在 teardown 之后才结算，那时
   `ctx.sessions.get(childId)` 已经返回 `undefined` —— 实测第一次真机跑，每个 trial 都记成
   `host: null`，而它的事件全都正常落盘。`Session` 对象在每次 `session/event` 回调里都有，
   所以由 [src/collector.ts](../src/collector.ts) 留住这份引用，投影在内存日志上惰性折叠。
+
+**换成 `getProjections()` 不只是去弃用**：它多给 `meta`（逐键的 `seq` / `stateVersion` /
+`registered` / `error`）与 `error`。按 `session-projection-stopped-units` 的变更，某个单元的
+transition 抛错**不再让读取失败**，而是把它停在已接受的前缀上、用 `meta[key].error` 报告。
+于是记录里多了一个 `host.stopped`：哪些键停了、各停在哪个 seq。没有它，一份「前缀」会被读成
+「总数」—— 那是**降级过的事实**，不是缺失的事实。
 
 ### 4.3 边界从「算不算」改成「谁已经算过」
 

@@ -32,10 +32,14 @@ import { fileURLToPath } from 'node:url'
  * 我们告诉用户去装的那条 dist-tag 线。README 的「版本兼容」章节与它对齐。
  * 这是一条**线名**不是版本号 —— 会漂的是版本，现查即可，所以不写在这里。
  *
- * **2026-12-06 跟到宿主 0.2.3-alpha.4**：巡检线从 `next` 改回 `alpha`。`next` 当前指向
- * 0.2.2-rc.5，不在 `^0.2.3-alpha.4` 范围内。等 `next` 升到 0.2.3 后改回来。
+ * **2026-12-13 跟到宿主 0.3.0-rc.1**：巡检线改回 `next`，这次**不是**可选项，而是声明面形状逼出来的。
+ * 上一次（2026-12-06）改回 `alpha` 是因为 `next` 当时指向 0.2.2-rc.5、落在 `^0.2.3-alpha.4` 之外，
+ * 注释写着「等 `next` 升到 0.2.3 后改回来」—— 条件已经满足，`next` 现在就是 0.3.0-rc.1。
+ * 而新的声明面 `^0.3.0-rc.1` 展开成 `>=0.3.0-rc.1 <0.4.0-0`，下界是 **rc.1**，而 `alpha` 指向
+ * 0.3.0-alpha.1 —— alpha 排在 rc 之前，实测 `satisfies` 为 `false`。**留着 `alpha` 就是一个
+ * 罩不住运行线的假红**：改完声明面判定仍然是 0/14，而人会把它读成「还没好」而不是「线选错了」。
  */
-export const TRACKED_LINE = 'alpha'
+export const TRACKED_LINE = 'next'
 
 /**
  * 巡检要判的**全部目标线**：声明面承诺了哪几族，这里就得判哪几族。
@@ -48,9 +52,12 @@ export const TRACKED_LINE = 'alpha'
  * `package.json` 的 `engines.dsh`、本文件的 `TRACKED_LINES`、`.github/workflows/compat.yml`
  * 的矩阵。收窄之后只剩一族，再给它另起一条前缀定位就是同一个族的两个副本。
  *
+ * **2026-12-13 对着 0.3.0-rc.1 仍是单族**：字面量换成 `^0.3.0-rc.1`（本仓未发布，丢老线零代价），
+ * 被跟的线相应地从 `alpha` 挪到 `next` —— 理由见上面 `TRACKED_LINE` 的注。
+ *
  * @type {{ line: string, kind: 'tag' | 'prefix' }[]}
  */
-export const TRACKED_LINES = [{ line: 'alpha', kind: 'tag' }]
+export const TRACKED_LINES = [{ line: 'next', kind: 'tag' }]
 
 /** 声明面里的宿主本体：`engines.dsh` 描述的就是它。 */
 const HOST_PACKAGE = '@deepseek-ai/dsh'

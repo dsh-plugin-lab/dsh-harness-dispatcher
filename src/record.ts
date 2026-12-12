@@ -138,6 +138,8 @@ export interface TrialRecord {
    *
    * Not a re-derivation: whatever the host registered among the exported keys is written as it came
    * back. `null` means the values could not be read — never that the host computed nothing.
+   * {@link HostSnapshot.stopped} is the one thing that is not simply copied: it names the keys whose
+   * unit froze, so a value that is a prefix is not read as a total.
    */
   readonly host: HostSnapshot | null
   /** Why {@link TrialRecord.host} is `null`, so a missing read is not mistaken for an empty one. */
@@ -252,6 +254,10 @@ How to read it
     compaction-adjacent counters) and is copied from its projections unchanged.
     modelInput says what the subject WAS GIVEN.  trace says what it DID, and holds
     only the three numbers no host projection gives.
+    host.stopped names any projection the host stopped folding, with the seq each
+    stopped at: that key's value is the prefix its unit accepted, NOT the state at
+    host.asOfSeq. Read such a key against stopped[].seq, and read an absent key as
+    "the host does not compute this", never as zero.
     The system prompt the subject actually received is in events.jsonl
     (system/message): sealed controls the tool table, not the context, so host prompt
     sections and injected user messages reach the subject either way.

@@ -12,6 +12,13 @@
  * does not appear, which is the honest outcome: the reader learns the host does not compute it, rather
  * than being shown a zero.
  *
+ * The face is `getProjections()`, not `snapshot()`. On host `0.3.0-rc.1` the latter is
+ * `@deprecated Use getProjections(session, keys)`, and the new face returns two fields the old one did
+ * not: `meta` per key and `error` for the read. That is not decoration here — a projection unit whose
+ * transition threw is **stopped** at the event before the throw, and its value is the prefix it
+ * accepted, not the state at `asOfSeq`. A record that copied `values` alone would present an incomplete
+ * value as a complete one; {@link HostSnapshot.stopped} is what says which keys are which.
+ *
  * Both services are **optional**. Injecting them would make the whole plugin wait for a profile that
  * mounts no projection registry — the trap this repository already documented for `skills`.
  *
@@ -48,6 +55,20 @@ export const HOST_KEYS = [
 ] as const
 
 /**
+ * One projection that stopped folding, and the last event it did fold.
+ *
+ * The distinction the host added in 0.3.0: a stopped unit does not fail the read, it freezes. Its value
+ * is the prefix of the log it accepted, so a reader comparing it against `asOfSeq` would otherwise
+ * conclude the subject did nothing after that point.
+ */
+export interface StoppedProjection {
+  /** The projection key, as named in {@link HOST_KEYS}. */
+  readonly key: string
+  /** Seq of the last event this key folded; no later event reached that unit. */
+  readonly seq: number
+}
+
+/**
  * The host's projection values at one log cut.
  *
  * `asOfSeq` is kept because the values are only meaningful with it: a projection read mid-turn and one
@@ -58,14 +79,38 @@ export interface HostSnapshot {
   readonly asOfSeq: number
   /** One entry per projection the host actually registered among {@link HOST_KEYS}. */
   readonly values: Readonly<Record<string, unknown>>
+  /**
+   * Projections the host stopped advancing before {@link HostSnapshot.asOfSeq}.
+   *
+   * Empty is the ordinary case and means every exported key reflects the whole log. A non-empty list
+   * says that key's value is the prefix that unit accepted — stale, not wrong, and not the total.
+   */
+  readonly stopped: readonly StoppedProjection[]
+}
+
+/** Position and status of one key inside a host read; the host's own `ProjectionStateMeta`. */
+interface ProjectionMeta {
+  /** Seq of the last event folded into the served state; for a stopped unit, its accepted prefix. */
+  readonly seq: number
+  /** The unit's `stateVersion` that produced the state. */
+  readonly stateVersion: number
+  /** Whether a live registration still advances this key. */
+  readonly registered: boolean
+  /** Whether this unit's transition threw on the event after {@link ProjectionMeta.seq}. */
+  readonly error: boolean
 }
 
 /** The projection registry as this module needs it. */
 interface ProjectionReader {
-  snapshot(
-    session: never,
+  getProjections(
+    subject: never,
     keys: readonly string[],
-  ): { asOfSeq: number; values: Record<string, unknown> }
+  ): {
+    asOfSeq: number
+    values: Record<string, unknown>
+    meta: Record<string, ProjectionMeta>
+    error?: unknown
+  }
 }
 
 /**
@@ -76,8 +121,33 @@ interface ProjectionReader {
  * reader should stop looking for host numbers while the second means this bench asked too late.
  */
 export type HostRead =
-  | { readonly ok: true; readonly asOfSeq: number; readonly values: Record<string, unknown> }
+  | {
+      readonly ok: true
+      readonly asOfSeq: number
+      readonly values: Record<string, unknown>
+      readonly stopped: readonly StoppedProjection[]
+    }
   | { readonly ok: false; readonly reason: string }
+
+/**
+ * Which exported keys the host stopped folding, and where.
+ *
+ * Scoped to {@link HOST_KEYS} on purpose: a unit outside the export is a stopped projection this bench
+ * never claimed to report, and listing it would grow the record with facts the comparison cannot use.
+ *
+ * @param meta - the per-key metadata the host returned with the values; absent on an older registry.
+ * @returns one entry per stopped exported key, in the order the host listed them.
+ */
+function stoppedIn(meta: Record<string, ProjectionMeta> | undefined): StoppedProjection[] {
+  if (meta === undefined) return []
+  const exported = new Set<string>(HOST_KEYS)
+  const stopped: StoppedProjection[] = []
+  for (const [key, entry] of Object.entries(meta)) {
+    if (!exported.has(key) || entry?.error !== true) continue
+    stopped.push({ key, seq: entry.seq })
+  }
+  return stopped
+}
 
 /**
  * Read the host's projection values for one subject Session.
@@ -101,11 +171,18 @@ export function readHost(ctx: Context, session: unknown): HostRead {
     return { ok: false, reason: 'this profile mounts no projection registry (sessionProjections)' }
   }
   try {
-    const taken = projections.snapshot(session as never, HOST_KEYS)
-    return { ok: true, asOfSeq: taken.asOfSeq, values: taken.values }
+    const taken = projections.getProjections(session as never, HOST_KEYS)
+    return {
+      ok: true,
+      asOfSeq: taken.asOfSeq,
+      values: taken.values,
+      stopped: stoppedIn(taken.meta),
+    }
   } catch (error) {
-    // A projection that refuses to fold is the host's answer too, and losing the trial over it would
-    // be worse than recording why the numbers are missing.
+    // Since 0.3.0 a projection that refuses to fold no longer lands here: it freezes and reports through
+    // `meta`, which is what `stopped` above carries. What is left is a read that genuinely failed — the
+    // subject is not a Session this registry can fold, or the registry itself threw. Losing the trial
+    // over that would be worse than recording why the numbers are missing.
     return {
       ok: false,
       reason: `the host refused to fold its projections for this Session: ${

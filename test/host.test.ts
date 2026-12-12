@@ -26,22 +26,22 @@ describe('readHost', () => {
     const values = { sessionStats: STATS, tokenUsage: { outputTokens: 11 } }
     const ctx = fakeCtx({
       sessionProjections: {
-        snapshot: (session: unknown, keys: readonly string[]) => {
-          expect(session).toBe(SESSION)
+        getProjections: (subject: unknown, keys: readonly string[]) => {
+          expect(subject).toBe(SESSION)
           // Only the declared keys are asked for: an unrelated projection is not this bench's business.
           expect(keys).toEqual([...HOST_KEYS])
-          return { asOfSeq: 42, values }
+          return { asOfSeq: 42, values, meta: {} }
         },
       },
     })
-    expect(readHost(ctx, SESSION)).toEqual({ ok: true, asOfSeq: 42, values })
+    expect(readHost(ctx, SESSION)).toEqual({ ok: true, asOfSeq: 42, values, stopped: [] })
   })
 
   it('records which cut the numbers describe', () => {
     // `sessionStats.turns` read mid-turn and read after settlement are different facts. Without the seq
     // a reader cannot tell a partial figure from a final one.
     const ctx = fakeCtx({
-      sessionProjections: { snapshot: () => ({ asOfSeq: 7, values: {} }) },
+      sessionProjections: { getProjections: () => ({ asOfSeq: 7, values: {}, meta: {} }) },
     })
     const read = readHost(ctx, SESSION)
     expect(read.ok && read.asOfSeq).toBe(7)
@@ -61,7 +61,7 @@ describe('readHost', () => {
   it('does not lose the trial when a projection refuses to fold', () => {
     const ctx = fakeCtx({
       sessionProjections: {
-        snapshot: () => {
+        getProjections: () => {
           throw new Error('stateVersion mismatch')
         },
       },
@@ -80,14 +80,67 @@ describe('readHost', () => {
       // A store that would answer "gone" if anything consulted it.
       sessions: { get: () => undefined },
       sessionProjections: {
-        snapshot: (session: unknown) => {
-          asked = session
-          return { asOfSeq: 1, values: { sessionStats: STATS } }
+        getProjections: (subject: unknown) => {
+          asked = subject
+          return { asOfSeq: 1, values: { sessionStats: STATS }, meta: {} }
         },
       },
     })
     expect(readHost(ctx, SESSION).ok).toBe(true)
     expect(asked).toBe(SESSION)
+  })
+
+  it('names a projection that froze instead of copying its prefix as a total', () => {
+    // Measured shape on host 0.3.0-rc.1: a unit whose transition threw stops at the event before the
+    // throw, and `getProjections` reports it through `meta[key].error` instead of failing the read. The
+    // value that comes back is the prefix that unit accepted — stale, not wrong, and not the total. A
+    // record that kept only `values` would have no way to say which of the two it is holding.
+    const ctx = fakeCtx({
+      sessionProjections: {
+        getProjections: () => ({
+          asOfSeq: 40,
+          values: { sessionStats: STATS, tokenUsage: { outputTokens: 11 } },
+          meta: {
+            sessionStats: { seq: 40, stateVersion: 1, registered: true, error: false },
+            tokenUsage: { seq: 12, stateVersion: 1, registered: true, error: true },
+          },
+        }),
+      },
+    })
+    const read = readHost(ctx, SESSION)
+    expect(read.ok).toBe(true)
+    expect(read.ok ? read.stopped : null).toEqual([{ key: 'tokenUsage', seq: 12 }])
+  })
+
+  it('reports no frozen key when every unit folded the whole log', () => {
+    // The ordinary case, asserted so `stopped` cannot silently become "everything is stopped".
+    const ctx = fakeCtx({
+      sessionProjections: {
+        getProjections: () => ({
+          asOfSeq: 40,
+          values: { sessionStats: STATS },
+          meta: { sessionStats: { seq: 40, stateVersion: 1, registered: true, error: false } },
+        }),
+      },
+    })
+    const read = readHost(ctx, SESSION)
+    expect(read.ok ? read.stopped : null).toEqual([])
+  })
+
+  it('ignores a frozen unit this bench does not export', () => {
+    // Scope, not politeness: a stopped key outside `HOST_KEYS` is not a fact this record claims to
+    // carry, and listing it would grow the record with something the comparison cannot use.
+    const ctx = fakeCtx({
+      sessionProjections: {
+        getProjections: () => ({
+          asOfSeq: 9,
+          values: {},
+          meta: { someHostOnlyKey: { seq: 3, stateVersion: 1, registered: true, error: true } },
+        }),
+      },
+    })
+    const read = readHost(ctx, SESSION)
+    expect(read.ok ? read.stopped : null).toEqual([])
   })
 })
 

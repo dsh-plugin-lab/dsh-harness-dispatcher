@@ -1898,15 +1898,26 @@ describe('B30 — what the host already computed is copied, not recomputed', () 
     }
   })
 
-  it('reads the host through snapshot(), which is the only face that works on another unit', () => {
+  it('reads the host through getProjections(), the face that also reports a stopped unit', () => {
     // `stateOf(session, key)` is deprecated and answers only for the caller's own registration; a
-    // `ProjectionHandle` likewise. Reading `sessionStats` therefore cannot go through either.
+    // `ProjectionHandle` likewise. `snapshot()` used to be the only remaining face, and this assertion
+    // used to pin it — that reason expired: on host `0.3.0-rc.1` `snapshot()` is deprecated too
+    // ("Use `getProjections(session, keys)`", `dsh-session-projection/lib/types/index.d.ts`), so
+    // "the only face that works on another unit" no longer describes it. `getProjections()` is the
+    // same read plus `meta`/`error`, which is the whole reason to be on it: a projection unit whose
+    // transition threw freezes instead of failing the read, and `meta[key].error` is the one thing
+    // that says so — copying `values` alone would present an accepted prefix as a total.
     const host = stripComments(sources().get('src/host.ts') ?? '')
-    expect(host).toContain('.snapshot(')
+    expect(host).toContain('.getProjections(')
+    // The retired faces must not come back: neither is the way to read someone else's projection.
+    expect(host).not.toContain('.snapshot(')
     expect(host).not.toContain('.stateOf(')
     // The key list is the contract: adding a projection is one string, not a new field on the record.
     expect(host).toContain('HOST_KEYS')
     expect(host).toContain("'sessionStats'")
+    // And the fact the new face buys: a frozen unit is reported, not silently copied.
+    expect(host).toContain('stopped')
+    expect(host).toContain('meta')
   })
 
   it('reads against the Session object, because the store has already forgotten the id', () => {

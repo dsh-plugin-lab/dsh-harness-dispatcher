@@ -237,7 +237,7 @@ skill 还在教人去找）、`output` 不截断这件事（改动说明不是�
 | 想靠 `inject: ['skills']` 拿 scope 绑定的注册表 | 那一行在 preset 里变 **PENDING**，`apply` 不执行也不报错 | 别注入它；`sealed` 只用 `tools` |
 | 以为 `startActivation` 的 `signal` 能停住子 agent | 它只管**受理之前**；超时只写标记、受试体照跑（实测 700ms 预算 → 15.5s、`completed`） | 要停就 `dispose()`，且只在结果 `aborted` 时写 `timedOut`，红线 **B23** |
 | 以为 `ctx.sessions.get(childId)` 能在 trial 结束后拿到 Session | `activation.result` **在 teardown 之后**才结算，那时它返回 `undefined`：第一版实测每个 trial 都记成 `host: null`，而事件全都正常落盘 | Session 对象从 `session/event` 回调留住，红线 **B30** |
-| 以为 `sessionProjections.stateOf(session, key)` 能读别人的投影 | 它已废弃，且只管**自己注册的**；`ProjectionHandle` 同理。读宿主维护的 `sessionStats` 只能走 `snapshot(session, keys)` | 用 `snapshot()`，红线 **B30** |
+| 以为 `sessionProjections.stateOf(session, key)` 能读别人的投影 | 它已废弃，且只管**自己注册的**；`ProjectionHandle` 同理。读宿主维护的 `sessionStats` 只能走 `getProjections(subject, keys)`（`snapshot()` 在 0.3.0-rc.1 也已弃用） | 用 `getProjections()`，并把 `meta[key].error` 记成 `host.stopped`，红线 **B30** |
 | 自己折一份宿主已经折过的数 | 两个定义同一个名字：本仓数 `turn/end`，宿主数「至少有一个已关闭 step 的 turn」，记录与状态栏可以互相矛盾（**都不是 bug**） | 宿主算过的就抄；`trace` 只留投影给不出的三个计数，红线 **B30** |
 | 把原始事件当可选功能默认关 | 只有聚合值的记录**不可重算**，纪律 1 当场失效；而且开关默认关就永远没人打开 | `events.jsonl` 默认开，红线 **B30** |
 | 以为 `max_depth` 参数能让受试体再派活 | 上限来自**工具行自己的 `maxDepth`**；本机宿主默认 `0`，不写行配置就一个孙会话都起不来 | 在 harness 行里写 `maxDepth`，见[真机状态](.agents/notes/2026-11-11-harness-shape.md#7-真机状态2026-11-11宿主-022-rc1) |

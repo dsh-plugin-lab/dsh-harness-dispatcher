@@ -76,8 +76,14 @@ jobs:
           #
           # 2026-11-13: the declaration narrows to this family alone, so the two prefix legs below
           # are gone with it. Adding a family back means adding a leg here in the same change.
+          #
+          # 2026-12-13: the family moved with the declaration, from `0.2.3-alpha` to `0.3.0` (the
+          # `^0.3.0-rc.1` family). `--only` matches on the **version prefix of the family's floor**, so
+          # a leg built for the old floor matches nothing and `swap` stops on purpose — the declaration
+          # and this matrix are one shape in two places, and moving one without the other is exactly
+          # what that error is for.
           - line: next
-            only: '--only 0.2.3-alpha'
+            only: '--only 0.3.0'
             blocking: true
     name: swap (${{ matrix.line }})
     steps:
