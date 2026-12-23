@@ -19,7 +19,6 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry'
 import type { SubagentRuntime } from '@deepseek-ai/dsh-subagent'
-import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { AttachmentPlan, AttachmentStoreSeam, PromptSeam } from '../attachments.ts'
 import { imageDeliveryProblem, planAttachment, resolvePrompt } from '../attachments.ts'
@@ -160,13 +159,6 @@ export function registerHarnessRun(ctx: Context, deps: HarnessRunDeps): void {
             'Initial working directory for the subject. Part of the TASK, not the harness: the same ' +
             'prompt against a different directory is a different question.',
         },
-        output_schema: {
-          type: 'json',
-          description:
-            "JSON Schema the subject must satisfy. When set, the record carries the subject's " +
-            'structured answer beside its prose, so grading can happen outside this process against a ' +
-            'deterministic signal instead of a semantic score.',
-        },
         timeout_ms: {
           type: 'number',
           description:
@@ -258,7 +250,6 @@ export function registerHarnessRun(ctx: Context, deps: HarnessRunDeps): void {
           taskId: args.task_id,
           prompt,
           cwd: args.cwd ?? null,
-          outputSchema: (args.output_schema as ObjectJsonSchema | undefined) ?? null,
           timeoutMs: args.timeout_ms ?? deps.limits.trialTimeoutMs,
           trials,
           trialConcurrency,

@@ -30,7 +30,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry'
-import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import type { SubagentRuntime } from '@deepseek-ai/dsh-subagent'
 import type { ResolvedPrompt } from './attachments.ts'
 import type { FoldCollector } from './collector.ts'
@@ -63,7 +62,6 @@ export interface RunRequest {
    */
   readonly prompt: ResolvedPrompt
   readonly cwd: string | null
-  readonly outputSchema: ObjectJsonSchema | null
   /** `0` disables the per-trial budget. */
   readonly timeoutMs: number
   readonly trials: number
@@ -173,8 +171,6 @@ export async function runBench(
         taskId: request.taskId,
         prompt: request.prompt.text,
         cwd: request.cwd,
-        outputSchemaRequested: request.outputSchema !== null,
-        outputSchema: request.outputSchema,
         attachments: request.prompt.attachments,
       },
       note: null,
@@ -208,7 +204,6 @@ export async function runBench(
       taskId: request.taskId,
       prompt: [...request.prompt.blocks],
       cwd: request.cwd,
-      outputSchema: request.outputSchema,
       timeoutMs: request.timeoutMs > 0 ? request.timeoutMs : null,
       maxDepth: harness.maxDepth,
       route: stimulus.route,

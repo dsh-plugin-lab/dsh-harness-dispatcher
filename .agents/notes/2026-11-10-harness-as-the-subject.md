@@ -2,6 +2,9 @@
 
 状态：生效
 
+> **历史记录，现状见 [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) 与 [AGENTS.md](../../AGENTS.md)。**
+> 下面「`spawn` provider 的能力位」里列的 `outputSchema` 在宿主 0.4.0-alpha.1 上**已被移除**（宿主删了子代理结构化输出协议）。
+
 ## 背景
 
 要研究的问题：**同一批任务，换一套「装配」（system prompt / 工具集 / 模型路由），

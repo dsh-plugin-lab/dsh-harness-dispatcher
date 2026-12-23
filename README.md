@@ -128,7 +128,7 @@ The checkout's add step gives a **link**, so edits to it take effect without rei
 
 | | |
 |---|---|
-| `engines.dsh` | see [package.json](package.json) — the declaration installed here is byte-identical to the running host's, and the activation spec is the flat one |
+| `engines.dsh` | see [package.json](package.json) — this release declares one host family only (host 0.4 removed the subagent structured-output protocol, so earlier lines are not claimed); the activation spec is the flat one |
 | Node | `>= 20` |
 
 The host's extension surface is read from the **running** version's `lib/**/*.d.ts`, never from a source

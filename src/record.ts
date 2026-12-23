@@ -83,8 +83,6 @@ export interface TaskRecord {
   readonly prompt: string
   /** Initial working directory the subject was started in, when one was requested. */
   readonly cwd: string | null
-  /** Whether a structured answer was requested. The schema itself is in the run metadata. */
-  readonly outputSchemaRequested: boolean
   /**
    * Files the task carried, as identity only — kind, name, byte count, durable id.
    *
@@ -127,8 +125,6 @@ export interface TrialRecord {
    * a convenience for reading, the other is the raw layer.
    */
   readonly output: string
-  /** The subject's structured answer, when the task requested a schema. */
-  readonly structured: unknown
   /** What the subject did. `null` when the fold was already gone at settle time. */
   readonly trace: TraceFeatures | null
   /** What the subject was given. `null` under the same condition as {@link TrialRecord.trace}. */
@@ -158,8 +154,8 @@ export interface RunMeta {
   readonly stimulus: StimulusRecord
   /** How many trials were allowed in flight at once; `1` is strictly serial. Scheduling, not stimulus. */
   readonly trialConcurrency: number
-  /** The task every trial in this run shares, in full: the schema is here, not per trial. */
-  readonly task: TaskRecord & { readonly outputSchema: unknown }
+  /** The task every trial in this run shares, in full. */
+  readonly task: TaskRecord
   /** Operator's note; free text, not interpreted. */
   readonly note: string | null
 }
@@ -224,9 +220,13 @@ export interface RunHandle {
  * fingerprint can say "same stimulus" about two runs that are not. **7 widened `route` to the host's
  * four `AgentOptions` and put the two generation controls into the fingerprint**: a 6 file's `route` is
  * `null` whenever only an effort or a token ceiling was overridden, so its fingerprint cannot separate
- * "same model, lower effort" from "same model" at all.
+ * "same model, lower effort" from "same model" at all. **8 removed the structured-output fields
+ * (`task.outputSchema`, `task.outputSchemaRequested`, `structured`)**, because host 0.4 removed the
+ * subagent structured-output protocol (`SubagentStartRequest.outputSchema` / `SubagentResult.structured`)
+ * and a removed field cannot be told apart from a schema that was requested but never filled — so a
+ * 7 file's shape is not comparable with an 8 file's.
  */
-const RECORD_SCHEMA = 7
+const RECORD_SCHEMA = 8
 
 /** The note a reader finds first. Short on purpose: it answers "which field do I compare?" */
 const README = `This directory is one benchmark run.

@@ -2,6 +2,10 @@
 
 状态：生效
 
+> **历史记录，现状见 [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) 与 [AGENTS.md](../../AGENTS.md)。**
+> 本档的宿主面证据只对 0.2.2-rc.1 成立；其中的 `outputSchema` / `structured` 能力与字段在宿主
+> 0.4.0-alpha.1 上**已被移除**，现行声明面只承诺 0.4 族（`package.json` 的 `engines.dsh`）。
+
 **这是一份证据档，不是规则。** 每条结论带 `文件:行` 出处。
 
 **它为什么在这里**：本仓写代码时，源码检出（`dsh-v0.2.1-rc.3`）与在跑宿主（`0.2.2-rc.1`）**不是同一条线**，
@@ -945,4 +949,3 @@ disposable — the projection cache」。若走 storageDomain 存 trial 记录�
 - `dsh-subagent` 除 `startActivation` 外的其余成员是否与检出全同（只核了 §3 点名的符号）。
 - `dsh-agent` 的 `Agent` merge 段在检出侧的字段顺序（未核；安装版已给全）。
 - npm 缓存 tarball 的完整性**只验证了 SHA256 与解包后比对**，未校验 npm 自身签名字段。
-

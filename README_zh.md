@@ -120,7 +120,7 @@ dsh plugin --profile <profile> add ./dsh-harness-dispatcher
 
 | | |
 |---|---|
-| `engines.dsh` | 见 [package.json](package.json) —— 本机装的那份声明与在跑宿主逐字节相同，activation spec 是平铺那版 |
+| `engines.dsh` | 见 [package.json](package.json) —— 本版只声明一条宿主线（宿主 0.4 移除了子代理结构化输出协议，不再承诺旧线）；activation spec 是平铺那版 |
 | Node | `>= 20` |
 
 宿主的扩展面以**在跑版本**的 `lib/**/*.d.ts` 为准，不看源码检出：两条线不一样，差一个 patch 就够让

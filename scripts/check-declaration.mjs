@@ -16,7 +16,7 @@
  *
  * 用法：
  *   node scripts/check-declaration.mjs                 # 用 TRACKED_LINE
- *   node scripts/check-declaration.mjs --line next     # 换一条线判
+ *   node scripts/check-declaration.mjs --line alpha    # 换一条线判
  *
  * 退出码：0 = 声明罩得住 / 1 = 有罩不住的 / 2 = 用法或前置条件缺失（网络、npm 找不到）
  *
@@ -32,14 +32,12 @@ import { fileURLToPath } from 'node:url'
  * 我们告诉用户去装的那条 dist-tag 线。README 的「版本兼容」章节与它对齐。
  * 这是一条**线名**不是版本号 —— 会漂的是版本，现查即可，所以不写在这里。
  *
- * **2026-12-13 跟到宿主 0.3.0-rc.1**：巡检线改回 `next`，这次**不是**可选项，而是声明面形状逼出来的。
- * 上一次（2026-12-06）改回 `alpha` 是因为 `next` 当时指向 0.2.2-rc.5、落在 `^0.2.3-alpha.4` 之外，
- * 注释写着「等 `next` 升到 0.2.3 后改回来」—— 条件已经满足，`next` 现在就是 0.3.0-rc.1。
- * 而新的声明面 `^0.3.0-rc.1` 展开成 `>=0.3.0-rc.1 <0.4.0-0`，下界是 **rc.1**，而 `alpha` 指向
- * 0.3.0-alpha.1 —— alpha 排在 rc 之前，实测 `satisfies` 为 `false`。**留着 `alpha` 就是一个
- * 罩不住运行线的假红**：改完声明面判定仍然是 0/14，而人会把它读成「还没好」而不是「线选错了」。
+ * **2026-12-24 跟到宿主 0.4.0-alpha.1**：声明面是 `^0.4.0-alpha.1`（单族，只承诺 0.4 线），
+ * 而 `alpha` dist-tag 现在指 0.4.0-alpha.1 —— 所以被跟的线从 `next` 挪到 `alpha`。
+ * 判据不是「哪个 tag 名字眼熟」，而是「声明区间罩得住 tag 指的那个版本」：`next` 还停在 0.3 线，
+ * 不在 `^0.4.0-alpha.1` 里，留着它只会是假红；`alpha` 指向的版本必须现查（会漂）。
  */
-export const TRACKED_LINE = 'next'
+export const TRACKED_LINE = 'alpha'
 
 /**
  * 巡检要判的**全部目标线**：声明面承诺了哪几族，这里就得判哪几族。
@@ -52,12 +50,12 @@ export const TRACKED_LINE = 'next'
  * `package.json` 的 `engines.dsh`、本文件的 `TRACKED_LINES`、`.github/workflows/compat.yml`
  * 的矩阵。收窄之后只剩一族，再给它另起一条前缀定位就是同一个族的两个副本。
  *
- * **2026-12-13 对着 0.3.0-rc.1 仍是单族**：字面量换成 `^0.3.0-rc.1`（本仓未发布，丢老线零代价），
- * 被跟的线相应地从 `alpha` 挪到 `next` —— 理由见上面 `TRACKED_LINE` 的注。
+ * **2026-12-24 对着 0.4.0-alpha.1 仍是单族**：字面量换成 `^0.4.0-alpha.1`（破坏性变更，只声明 0.4 族），
+ * 被跟的线相应地从 `next` 挪到 `alpha` —— 理由见上面 `TRACKED_LINE` 的注。
  *
  * @type {{ line: string, kind: 'tag' | 'prefix' }[]}
  */
-export const TRACKED_LINES = [{ line: 'next', kind: 'tag' }]
+export const TRACKED_LINES = [{ line: 'alpha', kind: 'tag' }]
 
 /** 声明面里的宿主本体：`engines.dsh` 描述的就是它。 */
 const HOST_PACKAGE = '@deepseek-ai/dsh'
@@ -73,7 +71,7 @@ const LINES = ['alpha', 'next', 'latest']
 
 const USAGE = `usage:
   node scripts/check-declaration.mjs                 # judge every declared line (${TRACKED_LINES.map((target) => target.line).join(' / ')})
-  node scripts/check-declaration.mjs --line next     # judge one dist-tag line only
+  node scripts/check-declaration.mjs --line alpha    # judge one dist-tag line only
 
 exit codes: 0 = every declared range covers every target line / 1 = it does not / 2 = usage or precondition error`
 
