@@ -2,6 +2,10 @@
 
 状态：生效
 
+> **历史记录，现状见 [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) 与 [AGENTS.md](../../AGENTS.md)。**
+> 本文 §5 的结构化输出设计（`outputSchema` / `result.structured`）与 §6 的 `output_schema` 落地项，
+> 在宿主 0.4.0-alpha.1 上**已被移除**（宿主删了该协议，本仓随之删掉工具参数与记录字段，`RECORD_SCHEMA` 7→8）。
+
 **本条取代 `2026-11-11-harness-shape-open-discussion.md`（已删）。** 那份记录的是讨论中的状态、
 以及一批后来被推翻的设想；推翻的理由与代价集中在 §4，**原样保留**——「当时怎么错的」是有用的证据，
 但一条已定案的决策不该继续被追溯成「未拍板」。

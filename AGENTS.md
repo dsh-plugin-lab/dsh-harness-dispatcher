@@ -71,8 +71,8 @@ pnpm run check     # typecheck + build + test + lint + format:check + check:rele
 - **手改过源码就跑** `lint` / `format:check`。**改文件只用编辑工具**：PowerShell 的
   `Get-Content`/`Set-Content` 往返会改坏字符（实测把 `harnessDir` 毁成 `harnessiir`）。
 - `check:release` 断言发布态不变量（[scripts/check-release.mjs](scripts/check-release.mjs)）。
-- **宿主兼容巡检不在这里，但它有执行体**：`.github/workflows/compat.yml` 每周把声明面换到 `next`
-  线上真装真跑。两个脚本能在本机直接跑 ——
+- **宿主兼容巡检不在这里，但它有执行体**：`.github/workflows/compat.yml` 每周按矩阵把声明面换到
+  被跟的线上真装真跑（现为 `alpha` 线、`--only 0.4.0`；矩阵与声明面是同一形状，改族要同批改）。两个脚本能在本机直接跑 ——
   `node scripts/check-declaration.mjs`（只读 `package.json` 与 registry，几十秒）与
   `node scripts/compat-swap.mjs selftest`（离线形状表，`test/compat-swap.test.ts` 已把它钉进 `pnpm run check`）。
   **`node scripts/compat-swap.mjs swap` 会删 `pnpm-lock.yaml` 与 `node_modules` 再重装**，别顺手跑。
@@ -97,83 +97,21 @@ typecheck / 测试 / `check:release` —— 那些归 `check` 与 CI，一次提
 
 ## 当前验证状态（**会漂，别复述成永久保证**）
 
-- **主路径真机通过**（2026-11-10）：装进 profile → 拉起子 agent → 注入 `fail` → 记录落地。
-  干净基线 1 次调用 / 0 错误 / 3.4s；注入后 3 次 / 2 错误 / 9.5s。**装配确实是变量。**
-- **加载期、`cordis:include`、`sealed` 已真机确认**（2026-11-11），并纠正两个 Windows 缺陷
-  （`file:` URL、不挂副本）。封起来的极简 harness 只有 4 个工具，同一任务用 `read` 单打独斗
-  134 次调用才得到答案 —— 见 [真机状态](.agents/notes/2026-11-11-harness-shape.md#7-真机状态2026-11-11宿主-022-rc1)。
-- **边界也逐个真机跑过**（2026-11-11 第二批）：`deny` / `latency`（含「延迟加在没被调用的工具上
-  会回到基线」的反向控制）、persona 四个变体、多 trial、两次重叠调用被串行化、`maxDepth: 2` 真的
-  出现孙会话、故障点名不可达工具被拒、未达 trial 的 run 目录被删掉、超时真的停住了受试体。
-  同一批里抓到并修掉四个缺陷：超时只标记不停止（红线 **B23**）、注册的技能能列出却**加载不了**
-  （缺 `source`，红线 **B24**）、能跑的 harness 被判「不能跑」、文件摘要与指纹共用一个词（后两条 **B25**）。
-- **后台通道已实现并真机验过**（2026-11-11 晚）：`run_in_background: true` 注册即返回、`job_output`
-  读得到逐 trial 进度、完成通知自动到达、`job_kill` 之后记录保留且 preset 无残留。实现中发现
-  `job.append` 的 `log` 通道**不进模型**（红线 **B26**）。
-- **任务可以带附件**（2026-11-11 晚，**真机验过**）：`attachments` 兄弟参数，扩展名决定是图还是文件。
-  图片要求**受试体自己的路由**声明 `image` 输入，否则**拒绝开跑**（宿主在这里会静默换成占位文本）；
-  文件一律由宿主投影成一行"路径句柄"，永远不发内容。记录里只留身份（红线 **B27**）。
-  真机证据：一个图 + 一个 CSV 的 trial，答案是「Blue; the codes sum to 10 (3 + 7)」—— 图片真的进了上下文，
-  文件句柄真的被 `read` 跟着读了；把文件工具全部拿掉的 harness 仍然答对颜色（`echo` 是唯一工具、
-  `toolCalls: 0`），证明图走的是**原生图片**而不是"靠工具补救"；路由不存在时在开跑前就被拒，且没留目录。
 - **停止停一切**（2026-11-11 晚，**真机验过**）：
   主会话的停止与 `job_kill` 都会**取消在飞的那个 trial** 并记成 `aborted`，后面的一个都不再启动。
   只丢一个 trial 是**另一种意图**，宿主从那个子 Session 的页面直接给了（真机：连按两次中断，三条记录，
   run 照跑完）。前台被停时调用方**看不到**返回值 —— 宿主的工具管线会用 `Error: tool call aborted`
   覆盖它，所以磁盘记录是唯一的账（红线 **B28**）。
-  真机证据（同一条命令跑了两次，两次结论相反，这就是设计改动的对照）：改之前按停止 —— 4 个 trial 的
-  前台 run，trial 2 被**放过**、跑满 30.0s 记 `completed`，之后才停；改之后按停止 —— trial 1 正常
-  `completed` 32.8s，trial 2 在 **10.6s** 处断掉记 `aborted`（`timedOut=false`），
-  请求 4 个只落 2 行，preset 无残留。**`interrupted` 这个字段已经不在了**（B30 连同 `turnEndReasons`
-  一起从 `trace` 撤掉），别照旧描述去找它 —— 区分「预算到点」与「被停」只看 `timedOut`。
-- **宿主算过的改成抄**（2026-11-11 晚，**真机验过**）：`host` 层把宿主注册的投影原样导出，
-  `events.jsonl` 把受试体的事件逐字落盘，`trace` 从 12 个字段砍到 3 个（红线 **B30**）。
-  真机证据：一次 `sealed` + `fs` 的单 trial，`host.sessionStats` =
-  `turns 1 / steps 2 / llmMs 2965 / toolMs 43 / ttftMs 2438 / decodeMs 527`，
-  `tokenUsage.uncachedInputTokens`、`contextPressure.contextWindow`、`permissions`、
-  `subagentTiming` 都有值，`trace` 只剩 `toolCalls/toolErrors/byTool`，`recordSchema` = 5；
-  `events.jsonl` 11 行 47.7 KB。同一批里抓到一个缺陷：按 id 读 `ctx.sessions.get()` 在
-  `result` 结算后返回 `undefined`，第一版每个 trial 都记 `host: null` —— 改成留住 `Session` 对象。
-- **发现分两个入口**（2026-11-11 晚，**真机验过**）：无参 `harness_inspect` 列出 preset **和** model
-  route（两者都读本机注册表），`{ provider }` 单独列出该路由的模型（适配器可能去问远端）。拆开的判据
-  是宿主签名不同：`listProviders(): LlmProviderInfo[]` **同步**，`listModels(): Promise<…>` **异步**。
-  真机证据：无参 → 4 个 preset + 8 条路由；`{provider:"cpa-trae"}` → 7 个模型，**其中只有 1 个
-  `input text+image`**；不存在的 provider → 一行 problem 而不是抛错。
-  同批读到两个会骗人的细节：`dsh-llm-pi-ai` 的 `listModels` 在**凭据缺失时 `return []`**，所以「0 个
-  模型」归因给适配器、不能归因给路由；`DEFAULT_INPUT = ['text']`，即没声明 `input` 的路由解析成**不收图**。
-- **答案整段保存**（2026-11-11 晚，**真机验过**）：`output` 不再截在 4 000 字符（红线 **B4**）。
-  真机证据：要求输出 6 000 字符的 trial，`output` 长度 **5 800**，旧实现会停在 4 000。
-- **附件的第二条边界也验了**（2026-11-11 晚，**真机验过**）：`deepseek-official/deepseek-v4-pro`
-  是 `input text`，带图开跑被**开跑前**拒掉，文案是「does not declare image input … would replace every
-  image with a placeholder line」，且 `runs/` 与 attachments 目录都没多出新文件（B27 / B3）。
-- **第一次当使用者走了一遍**（2026-11-12，**真机验过**）：只给阅读工具的 harness 挂 4 个工具、跑
-  「改一个文件」的题，4 个 trial 全部读完即拒、文件未动；换回含 `write`/`edit` 的同一份文件则真的改成功
-  —— 装配确实是变量。同批撞到并修掉四处：`DEFAULT_TOOLS` 因 `fs-search` 的必填 config 整份挂不上
-  （**B33** 附近，`catalog.ts` 已补）、`tools: []` 被拒却印着"这样就能消融"的自相矛盾文案（**B33**）、
-  `never started` 三个字没有原因（**B34**）、`reasoningEffort`/`maxTokens` 只能读不能设（**B35**）。
-  一并确认：**`sealed` 只遮工具表，不遮上下文** —— 只读受试体的 prompt 里仍有终端 / present / MCP 的
-  指导段，它自己都指出了这个矛盾。这条不是缺陷（宿主没有遮提示段的 API），是结论里必须声明的约束。
-- **生成控制确实到得了受试体**（2026-11-12，**真机验过**）：`reasoning_effort: high` + `max_tokens: 500`
-  的 trial，记录里 `stimulus.route` 与 `modelInput.route` **逐字相等**（改前这里是适配器默认的
-  `384000`）。反向控制同一批做了：`reasoning_effort: low` 被宿主拒 ——
-  `UNSUPPORTED_REASONING_EFFORT`，trial 记成 `stopReason: "error"`，说明参数不是装饰。
-  两条附带事实：**`applyConfiguredRoute` 只认「provider + model 都在」的 route**，所以只有 effort 会被
-  静默丢掉（`resolveRoute` 因此拒绝它，红线 **B35**）；该错误只进了 `events.jsonl` 的 `turn/end`，
-  `diagnostic` 是空的 —— 归 B30 的老账（原始层有，聚合层没有）。
-- **rc.2 的形状变化已修，真机主路径已在 rc.3 上重跑**（2026-11-13 修，2026-11-21 验）：宿主
-  `0.2.2-rc.2` 把 `startActivation` 的 spec 摊平（`request` 那一层没有了），旧实参在真机上抛**裸
-  `TypeError`**（`Cannot read properties of undefined (reading id)`）。已平铺（红线 **B36**），
-  依赖三处抬到 `^0.2.2-rc.2`。2026-11-21 经热重载在 `0.2.2-rc.3` 上真机跑通 `harness_run`
-  四路（见下条），平铺实参不再是「只证了声明」。
-- **trial 可并行**（2026-11-21，**真机验过**，宿主 `0.2.2-rc.3`）：`trial_concurrency`（默认 1 =
-  串行），工作池动态领活，前台/后台同一执行体。四路真机：3 并发在 6ms 内同时起飞、落盘按完成顺序
-  行行完整，后台 run 里 trial 3 在 trial 1 结束后 45ms 起飞（动态领活，不是静态切块）；默认串行不变；
-  `job_kill` 把第二波两个在飞 trial **双双**截断记 `aborted`（`timedOut=false`），已完成的保留、
-  preset 无残留；9 并发撞宿主容量闸 8，第 9 个被拒（`ACTIVATION_LIMIT_REACHED`，消息自带现值），
-  其余 8 个落地后才报错、8 条记录保留、目录不删。红线 **B39**（有界池、`allSettled` 先落地再报错、
-  落盘一条队列），反向控制做过；B28 停止块原样搬进 worker，断言未改、反向控制重做。
-  并发是执行调度，不进指纹，只记 run.json（`trialConcurrency`）。
-- **没验的**：无。
+  **`interrupted` 这个字段已经不在了**（B30 连同 `turnEndReasons` 一起从 `trace` 撤掉），别照旧描述去找它 ——
+  区分「预算到点」与「被停」只看 `timedOut`。
+- **真机验过的边界**（2026-11-10 ~ 2026-11-21，逐条证据在
+  [.agents/notes/](.agents/notes/README.md) 与 `git log`）：主路径、加载期与 `sealed`、`deny`/`latency`/`fail`
+  三种故障、persona 四变体、多 trial、`maxDepth`、超时、后台 `run_in_background`/`job_kill`、
+  附件（图与文件两条边界）、`reasoningEffort`/`maxTokens`、`trial_concurrency` 并行（红线 **B39**）。
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#6-真机验证不属于-pnpm-run-check) 的 §6 是判据清单。
+- **旧线的结论不再保证**：本仓现在只声明且只验证宿主 **0.4 线**（`engines.dsh` 见 package.json）。
+  上面的真机证据都是在 0.2.2-rc.x / 0.3.0-rc.1 线上取得的；0.4.0-alpha.1 上只做了安装、静态检查与单测，
+  **没有真机拉起过子代理**。
 
 ## 待办
 

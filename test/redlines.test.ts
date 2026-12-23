@@ -846,7 +846,13 @@ describe('B14 — documentation points at files and tools that exist', () => {
     //
     // `.agents/notes/` is excluded outright: those files are dated evidence of what was measured on the
     // day, and rewriting them to satisfy a later rule would destroy the only record of the change.
-    const retired = ['interrupted:', 'turnEndReasons', 'unansweredCalls']
+    const retired = [
+      'interrupted:',
+      'turnEndReasons',
+      'unansweredCalls',
+      'structured:',
+      'outputSchemaRequested:',
+    ]
     const saysRemoved = /已撤|撤掉|已经不在|removed|retired|no longer/i
     const offenders: string[] = []
     for (const [file, text] of documents()) {
@@ -2147,7 +2153,7 @@ describe('B32 — the stimulus identity covers every switch that changes what th
 describe('B36 — the activation spec is flat, because the host moved the task fields up', () => {
   /**
    * The rule: the object handed to `startActivation` carries `prompt` / `parent` / `agentPreset` /
-   * `maxDepth` / `cwd` / `agentOptions` / `outputSchema` at its **top level**, and never under a
+   * `maxDepth` / `cwd` / `agentOptions` at its **top level**, and never under a
    * `request` key.
    *
    * Measured on this machine 2026-11-13 against host `0.2.2-rc.2`: `harness_run` failed with a bare

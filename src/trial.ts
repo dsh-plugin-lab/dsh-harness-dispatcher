@@ -17,7 +17,6 @@
 
 import type { Agent, AgentOptions } from '@deepseek-ai/dsh-agent'
 import type { ContentBlock, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import type { SubagentRuntime } from '@deepseek-ai/dsh-subagent'
 import { onceAborted } from './abort.ts'
 import type { FoldCollector } from './collector.ts'
@@ -35,7 +34,6 @@ export interface TrialPlan {
   readonly taskId: string
   readonly prompt: readonly ContentBlock[]
   readonly cwd: string | null
-  readonly outputSchema: ObjectJsonSchema | null
   readonly timeoutMs: number | null
   readonly maxDepth: number
   /**
@@ -175,7 +173,6 @@ export async function runTrial(
     // early unless both provider and model are present, so `resolveRoute` refuses a control without a
     // route rather than letting it be silently dropped here.
     ...(options === undefined ? {} : { agentOptions: options }),
-    ...(plan.outputSchema === null ? {} : { outputSchema: plan.outputSchema }),
   })
 
   const childId = String(activation.childId)
@@ -215,7 +212,6 @@ export async function runTrial(
       timedOut,
       diagnostic: result.diagnostic ?? null,
       output: contentBlocksOf(result.output),
-      structured: result.structured,
       trace: observations?.trace ?? null,
       modelInput: observations?.modelInput ?? null,
       host: host.ok ? { asOfSeq: host.asOfSeq, values: host.values, stopped: host.stopped } : null,

@@ -10,10 +10,10 @@
 #   Merged into one job they would mask each other: an out-of-date declaration and code that genuinely
 #   does not run are different problems with different fixes.
 #
-# Which line is mandatory: `next` is the commitment line — the RC line, where the host actually runs
-# and where engines.dsh and every peer floor sit. It goes red when it is red. The other two declared
-# families are recorded but not blocking: they are part of the promise and must be visible, but three
-# blocking legs would open three red jobs for one upstream move and dilute "red means broken".
+# Which line is mandatory: this package is destructive against the host's structured-output removal, so
+# it declares ONE family — the 0.4 line, which the `alpha` dist-tag points at. That leg is the
+# commitment line and goes red when it is red. A second declared family (an older or newer one) means
+# adding a leg here and a target in scripts/check-declaration.mjs in the same change.
 # Every family the declaration promises is exercised here; none is promised and left unverified.
 #
 # "Recorded" is not "unnoticed": any failure opens or updates one tracking issue with a fixed title
@@ -77,13 +77,13 @@ jobs:
           # 2026-11-13: the declaration narrows to this family alone, so the two prefix legs below
           # are gone with it. Adding a family back means adding a leg here in the same change.
           #
-          # 2026-12-13: the family moved with the declaration, from `0.2.3-alpha` to `0.3.0` (the
-          # `^0.3.0-rc.1` family). `--only` matches on the **version prefix of the family's floor**, so
-          # a leg built for the old floor matches nothing and `swap` stops on purpose — the declaration
-          # and this matrix are one shape in two places, and moving one without the other is exactly
-          # what that error is for.
-          - line: next
-            only: '--only 0.3.0'
+          # 2026-12-24: the family moved with the declaration, from `0.3.0` to `0.4.0` (the
+          # `^0.4.0-alpha.1` family), and the tracked tag from `next` to `alpha`. `--only` matches on
+          # the **version prefix of the family's floor**, so a leg built for the old floor matches
+          # nothing and `swap` stops on purpose — the declaration and this matrix are one shape in two
+          # places, and moving one without the other is exactly what that error is for.
+          - line: alpha
+            only: '--only 0.4.0'
             blocking: true
     name: swap (${{ matrix.line }})
     steps:

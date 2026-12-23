@@ -9,8 +9,10 @@
 - `检出:` 读 `deepseek-harness` 源码得到 —— 用来理解**为什么**，不当契约。
 - `实测:` 本机跑出来的。
 
-两侧不一致时**以在跑侧为准**。本机两侧**不同线**（在跑 `0.2.2-rc.1`，检出 `dsh-v0.2.1-rc.3`），
-实测差异 **11 处**，集中在 `dsh-session-projection`（7）与 `dsh-tools`（4）。
+两侧不一致时**以在跑侧为准**。本仓 2026-11 的实测是在宿主 `0.2.2-rc.1` 上做的（当时检出是
+`dsh-v0.2.1-rc.3`，两侧差 11 处，集中在 `dsh-session-projection`（7）与 `dsh-tools`（4））；那些是
+带日期的历史证据，**不当作当前版本声明** —— 现行兼容线与声明面现查 [package.json](../package.json)
+的 `engines.dsh` 与 `.github/workflows/compat.yml` 的矩阵。
 
 ---
 
@@ -51,7 +53,11 @@
 | `prompt` | 受试任务 | **不是变量，是输入** |
 
 `spawn` provider 的能力位（`检出: packages/subagent/subagent-spawn-in-process/src/index.ts:39-44`）：
-`agentOptions` / `agentPreset` / `outputSchema` / `depthLimit` 全 `true`，`inheritsParentContext = false`。
+`agentOptions` / `agentPreset` / `depthLimit` 全 `true`，`inheritsParentContext = false`。
+`outputSchema` 能力位与 `SubagentStartRequest.outputSchema` / `SubagentResult.structured` 已被宿主移除
+（`注意：` 0.4.0-alpha.1 的 d.ts 里没有这三个符号，见 `git show dsh-v0.4.0-alpha.1:packages/subagent/subagent/src/types.ts`），
+所以本仓不再请求或记录结构化输出；`harness_run` 没有 `output_schema` 参数，记录里没有 `structured` /
+`outputSchemaRequested`，`RECORD_SCHEMA` = 8。
 **所以 spawn 是唯一能同时改「工具/人设」和「模型」的后端。**
 
 ### 1.1 不能用 fork

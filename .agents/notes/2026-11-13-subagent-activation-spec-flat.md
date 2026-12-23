@@ -2,6 +2,10 @@
 
 状态：生效
 
+> **历史记录，现状见 [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) 与 [AGENTS.md](../../AGENTS.md)。**
+> 本文列举的平铺字段里的 `outputSchema` 在宿主 0.4.0-alpha.1 上**已被移除**（本仓不再传它），
+> 其余平铺形状（`prompt` / `parent` / `agentPreset` / `maxDepth` / `cwd` / `agentOptions`）仍是现行契约（红线 B36）。
+
 **这是一份依据档，不是规则。** 每条结论带出处；规则落在红线 **B36** 与根 [AGENTS.md](../../AGENTS.md)。
 
 ## 背景
