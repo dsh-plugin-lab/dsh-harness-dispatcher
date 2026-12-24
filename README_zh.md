@@ -98,6 +98,8 @@
   `harness_inspect` 报的是它真能加载的。
 - **被点名的工具就是按名字遮。** 封印之下，一行复用宿主工具的名字，会连它一起被隐藏。探针报的是活下来
   的那些名字 —— 读它，别假设你的替换品还在。
+- **答案只有正文。** 受试体的回答以 `output` 文本记录，没有 schema 保证；需要机器可读的结果时，
+  在任务里约定格式并自行解析。
 
 ## 安装
 
@@ -120,7 +122,7 @@ dsh plugin --profile <profile> add ./dsh-harness-dispatcher
 
 | | |
 |---|---|
-| `engines.dsh` | 见 [package.json](package.json) —— 本版只声明一条宿主线（宿主 0.4 移除了子代理结构化输出协议，不再承诺旧线）；activation spec 是平铺那版 |
+| `engines.dsh` | 见 [package.json](package.json) —— 本版只声明一条宿主线；与旧版本的差异、已移除的接口与记录格式见 [升级与迁移](docs/UPGRADING.md)；activation spec 是平铺那版 |
 | Node | `>= 20` |
 
 宿主的扩展面以**在跑版本**的 `lib/**/*.d.ts` 为准，不看源码检出：两条线不一样，差一个 patch 就够让

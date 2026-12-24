@@ -54,10 +54,8 @@
 
 `spawn` provider 的能力位（`检出: packages/subagent/subagent-spawn-in-process/src/index.ts:39-44`）：
 `agentOptions` / `agentPreset` / `depthLimit` 全 `true`，`inheritsParentContext = false`。
-`outputSchema` 能力位与 `SubagentStartRequest.outputSchema` / `SubagentResult.structured` 已被宿主移除
-（`注意：` 0.4.0-alpha.1 的 d.ts 里没有这三个符号，见 `git show dsh-v0.4.0-alpha.1:packages/subagent/subagent/src/types.ts`），
-所以本仓不再请求或记录结构化输出；`harness_run` 没有 `output_schema` 参数，记录里没有 `structured` /
-`outputSchemaRequested`，`RECORD_SCHEMA` = 8。
+本仓不请求或记录结构化输出，`harness_run` 没有相关参数，记录里也没有对应字段；
+从旧版本升级时的接口与记录格式差异一并记在 [UPGRADING.md](UPGRADING.md)。
 **所以 spawn 是唯一能同时改「工具/人设」和「模型」的后端。**
 
 ### 1.1 不能用 fork
