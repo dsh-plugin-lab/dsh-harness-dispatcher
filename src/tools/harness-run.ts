@@ -204,6 +204,16 @@ export function registerHarnessRun(ctx: Context, deps: HarnessRunDeps): void {
       // easier to reason about when one call owns the bench at a time.
       isConcurrencySafe: () => false,
       async execute(args, exec) {
+        // A retired option must fail by name. The host's argument validation accepts unknown
+        // properties, so an old call would otherwise run, spend tokens, and only lack a field in the
+        // record — a silent downgrade of grading to prose. See docs/UPGRADING.md.
+        if (Object.hasOwn(args, 'output_schema')) {
+          throw new Error(
+            'harness_run: `output_schema` was removed in 0.5.0 — host 0.4 dropped the subagent ' +
+              'structured-output protocol. Drop the option and read the answer from `output`; ' +
+              'the migration note is docs/UPGRADING.md.',
+          )
+        }
         const parent = exec.agent
         if (parent === undefined) throw new Error('harness_run requires a calling agent')
 

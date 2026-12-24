@@ -102,8 +102,8 @@ typecheck / 测试 / `check:release` —— 那些归 `check` 与 CI，一次提
   只丢一个 trial 是**另一种意图**，宿主从那个子 Session 的页面直接给了（真机：连按两次中断，三条记录，
   run 照跑完）。前台被停时调用方**看不到**返回值 —— 宿主的工具管线会用 `Error: tool call aborted`
   覆盖它，所以磁盘记录是唯一的账（红线 **B28**）。
-  **`interrupted` 这个字段已经不在了**（B30 连同 `turnEndReasons` 一起从 `trace` 撤掉），别照旧描述去找它 ——
-  区分「预算到点」与「被停」只看 `timedOut`。
+  **区分「预算到点」与「被停」只看 `timedOut`**；早期版本留下、现已撤掉的 trace 字段
+  见 [docs/UPGRADING.md](docs/UPGRADING.md)。
 - **真机验过的边界**（2026-11-10 ~ 2026-11-21，逐条证据在
   [.agents/notes/](.agents/notes/README.md) 与 `git log`）：主路径、加载期与 `sealed`、`deny`/`latency`/`fail`
   三种故障、persona 四变体、多 trial、`maxDepth`、超时、后台 `run_in_background`/`job_kill`、
@@ -204,7 +204,8 @@ skill 还在教人去找）、`output` 不截断这件事（改动说明不是�
 
 | 你在改的东西 | 同批必须改 |
 |---|---|
-| 工具的名字 / 数量 / 参数 schema | [src/tools/](src/tools/) 的注册处 → [能力面](docs/ARCHITECTURE.md#5-能力面) → 红线 B11/B14 |
+| 工具的名字 / 数量 / 参数 schema | [src/tools/](src/tools/) 的注册处 → [能力面](docs/ARCHITECTURE.md#5-能力面) → 红线 B11/B14/B40 |
+| 删改一个已公开的参数或记录字段 | 在 [docs/UPGRADING.md](docs/UPGRADING.md) 记下「哪版、为什么、旧调用/旧记录怎么办」；旧接口的名字只在那一篇出现（红线 B14/B40） |
 | 新手能不能上手 | `harness_inspect` 不带参数的列表分支 → 红线 **B21** → [skills/dsh-harness-dispatcher/SKILL.md](skills/dsh-harness-dispatcher/SKILL.md) → 红线 **B22** |
 | skill 正文 | 本文件「skill 正文的判据」两关 → [skills/](skills/AGENTS.md)：它是**运行时载荷**，不是文档；`check:release` 断言它随包发布 |
 | 给某个东西改名 | 红线 **B13/B14** 兜住源码旧词与文档旧工具名 |

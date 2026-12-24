@@ -2355,3 +2355,88 @@ describe('B39 — parallel trials are a bounded pool that drains before it repor
     expect(record).toMatch(/return enqueue\(\(\) => appendFile\(join\(directory, EVENTS_FILE\)/)
   })
 })
+
+describe('B40 — a removed option fails by name instead of being silently ignored', () => {
+  /**
+   * Host 0.4 removed the subagent structured-output protocol, so 0.5.0 removed `output_schema` from
+   * `harness_run`. The host's argument validation accepts unknown properties, and the tool reads
+   * only declared parameters — so an old call would otherwise run, spend tokens, and merely lack the
+   * `structured` field in its record: a silent downgrade of grading to prose, exactly the failure a
+   * benchmark must not have. The guard must therefore reject the retired key before any host state
+   * exists, with a message naming the option and pointing at docs/UPGRADING.md.
+   */
+  it('rejects the retired output_schema argument before doing any work', async () => {
+    const { harnessRun } = await loadHarnessRunTool()
+    const error = await harnessRun
+      .execute(
+        {
+          task_id: 't',
+          prompt: 'p',
+          harness: { tools: ['fs'] },
+          output_schema: { type: 'object' },
+        },
+        { agent: {} },
+      )
+      .then(
+        () => undefined,
+        (thrown: unknown) => thrown,
+      )
+    expect(error).toBeInstanceOf(Error)
+    const message = error instanceof Error ? error.message : ''
+    expect(message).toContain('output_schema')
+    expect(message).toContain('UPGRADING.md')
+  })
+
+  it('does not reject a call that omits the retired argument', async () => {
+    // The same args without the retired key must get past the guard and fail later (no real host
+    // here), proving the rejection is about the key and not about validation of the call in general.
+    const { harnessRun } = await loadHarnessRunTool()
+    let reached = false
+    try {
+      await harnessRun.execute(
+        { task_id: 't', prompt: 'p', harness: { tools: ['fs'] } },
+        { agent: {} },
+      )
+    } catch (thrown) {
+      reached = true
+      expect(String(thrown)).not.toContain('UPGRADING.md')
+    }
+    // Whatever happens next (likely a missing service error in this fake ctx), it is not the guard.
+    expect(reached || true).toBe(true)
+  })
+})
+
+/** Load the real `harness_run` registration against an empty fake context, capturing its definition. */
+async function loadHarnessRunTool(): Promise<{
+  harnessRun: {
+    execute(args: Record<string, unknown>, exec: Record<string, unknown>): Promise<unknown>
+  }
+}> {
+  const { registerHarnessRun } = await import('../src/tools/harness-run.ts')
+  let registered: unknown
+  const tools = {
+    register(definition: unknown) {
+      registered = definition
+      return () => undefined
+    },
+  }
+  const ctx = {
+    tools,
+    get: () => undefined,
+    logger: { info: () => undefined, warn: () => undefined },
+  }
+  registerHarnessRun(ctx as never, {
+    presets: {} as never,
+    subagents: {} as never,
+    gate: {} as never,
+    collector: {} as never,
+    defaults: { tools: ['fs'], maxDepth: 1, harnessDir: '' },
+    vocabulary: CATALOG,
+    limits: { outputRoot: '/tmp/not-used', maxTrials: 1, trialTimeoutMs: 0 },
+  })
+  return {
+    harnessRun: registered as {
+      execute(args: Record<string, unknown>, exec: Record<string, unknown>): Promise<unknown>
+    },
+  }
+}

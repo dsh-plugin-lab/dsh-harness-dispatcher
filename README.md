@@ -106,6 +106,8 @@ the subject saw them: redact before sharing.
   and the inherited catalogue follows. `harness_inspect` reports what is actually loadable.
 - **A masked name is masked by name.** Under `sealed`, a row that reuses a host tool's name is hidden along
   with it. The probe reports the surviving names; read it rather than assuming a replacement is there.
+- **The answer is prose only.** A subject's reply is recorded as `output` text with no schema guarantee;
+  when you need machine-readable results, specify a format in the task and parse it yourself.
 
 ## Install
 
@@ -128,7 +130,7 @@ The checkout's add step gives a **link**, so edits to it take effect without rei
 
 | | |
 |---|---|
-| `engines.dsh` | see [package.json](package.json) — this release declares one host family only (host 0.4 removed the subagent structured-output protocol, so earlier lines are not claimed); the activation spec is the flat one |
+| `engines.dsh` | see [package.json](package.json) — this release declares one host family only; for differences from older versions, removed interfaces and record formats see [Upgrading and migration](docs/UPGRADING.md); the activation spec is the flat one |
 | Node | `>= 20` |
 
 The host's extension surface is read from the **running** version's `lib/**/*.d.ts`, never from a source

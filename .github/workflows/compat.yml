@@ -10,10 +10,10 @@
 #   Merged into one job they would mask each other: an out-of-date declaration and code that genuinely
 #   does not run are different problems with different fixes.
 #
-# Which line is mandatory: this package is destructive against the host's structured-output removal, so
-# it declares ONE family — the 0.4 line, which the `alpha` dist-tag points at. That leg is the
-# commitment line and goes red when it is red. A second declared family (an older or newer one) means
-# adding a leg here and a target in scripts/check-declaration.mjs in the same change.
+# Which line is mandatory: this package declares ONE family — the 0.4 line, which the `alpha`
+# dist-tag points at. Earlier host lines are not promised (why, and how to migrate: docs/UPGRADING.md).
+# That leg is the commitment line and goes red when it is red. A second declared family (an older or
+# newer one) means adding a leg here and a target in scripts/check-declaration.mjs in the same change.
 # Every family the declaration promises is exercised here; none is promised and left unverified.
 #
 # "Recorded" is not "unnoticed": any failure opens or updates one tracking issue with a fixed title
